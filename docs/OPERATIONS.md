@@ -55,6 +55,28 @@ docker cp ./backup-data/. base-power-dashboard:/app/data
 
 A backup contains your login. Keep it private.
 
+### Every night
+
+On Linux or a Mac, `scripts/backup.sh` saves the history while the dashboard runs, to
+`~/base-power-backups`, and removes copies older than 30 days. Set `BACKUP_DIR` or `KEEP_DAYS` to
+change that. To run it at 3:30 every night, add this line with `crontab -e`:
+
+```text
+30 3 * * * $HOME/base-power-dashboard/scripts/backup.sh >> $HOME/base-power-backup.log 2>&1
+```
+
+It holds no login, but it does show when the house is busy and when it is not, so keep it private. A copy
+on the same disk does not help when that disk fails, so copy the folder to another computer too.
+
+To put one back, with the name of the one you want:
+
+```bash
+docker stop base-power-dashboard
+mv data/base-power.db data/base-power.before-restore.db
+gunzip -c ~/base-power-backups/base-power-DATE.db.gz > data/base-power.db
+docker start base-power-dashboard
+```
+
 ## Update
 
 See [UPDATING.md](UPDATING.md). Settings and history are kept.
