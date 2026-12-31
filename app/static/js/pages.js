@@ -891,7 +891,7 @@ function settingsTab(ctx) {
   phoneTest.addEventListener("click", () => phoneForm.send({ event: "battery" }, "telegram/test", "Sent. Look at your phone"));
   const phoneLast = h("div");
   fill(phoneForm.el, h("h2", null, "Telegram"), phoneOn.el,
-    h("p.note", null, "When the house goes on battery, when the charge falls to 30% and 15% in an outage, and when the grid is back."),
+    h("p.note", null, "When the house goes on battery, when the charge falls to 30% and 15% in an outage, when the grid is back, and when the dashboard can no longer see the battery."),
     token.el, chat.el, h("div.saving", null, phoneForm.save, phoneForm.message),
     h("p.note", null, "Make a bot with ", link("https://t.me/BotFather", "BotFather"), " and send it any message, as a bot cannot write first. The Configuration guide says how to find your chat ID."),
     h("div.testers", null, phoneTest), phoneLast);
@@ -971,7 +971,7 @@ function settingsTab(ctx) {
     }
     phoneOn.set(t.enabled, isLocked("telegram", "enabled"));
     phoneTest.disabled = !t.has_token || !t.chat_id;
-    const told = t.last && `${{ battery: "On battery", low: "Low battery", grid: "Back on grid" }[t.last.event]}${t.last.test ? ", test" : ""}`;
+    const told = t.last && `${{ battery: "On battery", low: "Low battery", grid: "Back on grid", blind: "Cannot see the battery", seeing: "Sees the battery again" }[t.last.event]}${t.last.test ? ", test" : ""}`;
     fill(phoneLast, facts([["Last message", t.last ? `${told}, ${dayTime(t.last.ts)}` : "None yet"], t.last?.error && ["It failed", t.last.error, { bad: true }]]));
     newsNote.textContent = `Needs your internet during the outage. "On battery" can take up to one polling interval, ${d.polling.background} seconds in the background. "Back on grid" also waits until it has held for 2 minutes.`;
   }

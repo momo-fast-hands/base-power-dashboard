@@ -162,6 +162,9 @@ class Collector:
                     logging.exception("Unexpected error in %s poll", name)
                 if name == "live":
                     self.tracker.poll_failed(int(time.time()))
+                    for notifier in self.notifiers:
+                        if notifier.HEARS_FAILURES:
+                            notifier.wake.set()
                 elif name == "charger":
                     self.tracker.charger_failed(int(time.time()))
                     if not self.charger.cloud:

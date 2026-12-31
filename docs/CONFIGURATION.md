@@ -263,6 +263,10 @@ Messages on your phone, without IFTTT: when the house goes on battery, when the 
 4. Open **System**, then **Settings**. Under **Telegram**, enter both, press **Save**, turn it on,
    and press **Send a test**.
 
+It also tells you when an outage would go unnoticed: after 30 minutes without a clear reading, or
+at once when the Base sign-in has ended. Another message follows when it is over. It cannot tell you
+that the dashboard itself, or your internet, is down.
+
 The [same limits](#good-to-know) as for IFTTT apply: it can take a polling interval, and the
 internet has to stay up in the outage. **Keep the token private.** If it gets out, send `/revoke`
 to BotFather and enter the new one. Use a bot of its own for this.

@@ -135,3 +135,86 @@ def test_a_public_demo_has_no_telegram(tmp_path, monkeypatch):
     monkeypatch.setenv("PUBLIC_DEMO", "true")
     config = Config.load(path)
     assert (config.telegram_enabled, config.telegram_token, config.telegram_chat_id) == (False, "", "")
+
+
+def test_says_when_it_can_no_longer_see_the_battery(house):
+    trouble = {"signed_out": False, "error": "Could not reach Base over the internet"}
+    house.news.sources = lambda: {"live": trouble}
+    house.news.started = house.now
+    house.minutes(3, "onGrid")
+    for _ in range(29):
+        house.now += 60
+        asyncio.run(house.news.step(house.now))
+    assert house.phone.texts == []
+    house.now += 60
+    asyncio.run(house.news.step(house.now))
+    asyncio.run(house.news.step(house.now + 60))
+    assert house.phone.texts == [
+        "No news from the battery for 30 min, so an outage would go unnoticed. Could not reach Base over the internet."]
+    trouble["error"] = None
+    assert house.minutes(3, "onGrid")[1:] == ["The dashboard can see the battery again."]
+
+
+def test_a_battery_that_stops_reporting_is_noticed_though_base_still_answers(house):
+    house.news.started = house.now
+    house.minutes(2, "onGrid")
+    house.minutes(40, "telemetryUnavailable")
+    assert house.phone.texts == [
+        "No news from the battery for 30 min, so an outage would go unnoticed. The battery is not reporting to Base."]
+
+
+def test_an_ended_sign_in_is_said_at_once(house):
+    house.minutes(2, "onGrid")
+    house.news.sources = lambda: {"usage": {"signed_out": True, "error": "x"}}
+    assert house.minutes(3, "onGrid") == [
+        "The Base sign-in has ended, so an outage would go unnoticed. Open the dashboard to sign in again."]
+
+
+def test_a_dashboard_that_was_off_gets_time_to_catch_up(house):
+    house.minutes(2, "onGrid")
+    house.now += 86400
+    house.restart()
+    house.news.started = house.now
+    asyncio.run(house.news.step(house.now))
+    assert house.phone.texts == []
+
+
+def test_a_restart_while_blind_is_not_good_news(house):
+    house.news.started = house.now
+    house.minutes(1, "onGrid")
+    house.minutes(32, "telemetryUnavailable")
+    house.restart()
+    house.news.started = house.now
+    house.minutes(35, "telemetryUnavailable")
+    assert len(house.phone.texts) == 1
+    assert house.minutes(1, "onGrid")[1:] == ["The dashboard can see the battery again."]
+
+
+def test_an_outage_while_blind_comes_first(house):
+    house.news.started = house.now
+    house.minutes(1, "onGrid")
+    house.minutes(32, "telemetryUnavailable")
+    house.minutes(3, "offGridOutage")
+    assert [t.split(".")[0] for t in house.phone.texts[1:]] == [
+        "The house is on battery power", "The dashboard can see the battery again"]
+
+
+def test_a_failed_poll_also_wakes_telegram_but_not_ifttt(tmp_path):
+    from app.collector import Collector
+    from app.ifttt import Notifier
+
+    class Down:
+        async def fetch_live(self):
+            raise httpx.ConnectError("no route")
+
+    async def work():
+        db = Database(tmp_path / "c.db")
+        both = Notifier(db, lambda: None, True, "k"), Telegram(db, lambda: None, True, TOKEN, "42")
+        await Collector(Down(), db, Config(), notifiers=both).poll("live")
+        woken = [n.wake.is_set() for n in both]
+        for n in both:
+            await n.close()
+        db.close()
+        return woken
+
+    assert asyncio.run(work()) == [False, True]
