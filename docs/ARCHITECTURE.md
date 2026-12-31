@@ -9,6 +9,7 @@ Base cloud -> providers/base.py -> collector.py -> database.py -> reports.py -> 
                                       |
                                       +-> ev_guard.py -> car charger
                                       +-> ifttt.py -> IFTTT
+                                      +-> telegram.py -> Telegram
 ```
 
 | File | Job |
@@ -24,6 +25,7 @@ Base cloud -> providers/base.py -> collector.py -> database.py -> reports.py -> 
 | `ev.py` | Car readings, energy per hour, charges and charger events |
 | `ev_guard.py` | Pauses the car while the house is on battery |
 | `ifttt.py` | Tells IFTTT when the house goes on battery and back |
+| `telegram.py` | The same by Telegram, plus a low charge. Shares the logic in `ifttt.py` |
 | `auth.py` | Base's sign-in service: the emailed code, and renewing the login |
 | `sign_in.py` | The steps of signing in on the page. `login.py` is the same in a terminal |
 | `settings.py` | What the Settings page may change, and what it may see |

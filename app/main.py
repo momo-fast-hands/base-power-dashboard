@@ -31,9 +31,11 @@ from .pace import FASTEST, SLOWEST
 from .providers import BasePowerProvider, MockProvider
 from .reports import FIELDS, RANGES, Reports
 from .settings import (
-    CAR, IFTTT, CarSettings, IftttSettings, SettingsError, car_changes, ifttt_changes, public,
+    CAR, IFTTT, TELEGRAM, CarSettings, IftttSettings, SettingsError, TelegramSettings, car_changes,
+    ifttt_changes, public, telegram_changes,
 )
 from .sign_in import SignIn, SignInError
+from .telegram import Telegram
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
@@ -123,7 +125,9 @@ def make_app(config: Config, start_over: Callable[[], None] = lambda: None) -> F
     reports = Reports(db, config, ev)
     guard = Guard(db, ev, charger, config.ev_pause_on_battery) if ev and can_control(config) else None
     notifier = Notifier(db, lambda: reports.live(), config.ifttt_enabled, config.ifttt_key)
-    collector = Collector(provider, db, config, charger, ev, guard, notifier)
+    telegram = Telegram(db, lambda: reports.live(), config.telegram_enabled, config.telegram_token,
+                        config.telegram_chat_id)
+    collector = Collector(provider, db, config, charger, ev, guard, (notifier, telegram))
     car_lock = asyncio.Lock()
     rates_fixed = bool({"POLL_INTERVAL_SECONDS", "BACKGROUND_POLL_SECONDS"} & set(config.from_environment))
 
@@ -136,6 +140,7 @@ def make_app(config: Config, start_over: Callable[[], None] = lambda: None) -> F
             await collector.stop()
             await provider.close()
             await notifier.close()
+            await telegram.close()
             if charger:
                 await charger.close()
             db.close()
@@ -295,6 +300,7 @@ def make_app(config: Config, start_over: Callable[[], None] = lambda: None) -> F
         shown = public(config)
         shown["ev"]["pause_on_battery"] = config.ev_pause_on_battery
         shown["ifttt"]["last"] = notifier.state["last"]
+        shown["telegram"]["last"] = telegram.state["last"]
         return shown
 
     @app.post("/api/settings/ev")
@@ -352,6 +358,27 @@ def make_app(config: Config, start_over: Callable[[], None] = lambda: None) -> F
             raise HTTPException(422, "Enter your Webhooks key first")
         try:
             await notifier.send(test.event, int(time.time()), test=True)
+        except SendError as exc:
+            raise HTTPException(502, str(exc)) from None
+        return {}
+
+    @app.post("/api/settings/telegram")
+    async def set_telegram(asked: TelegramSettings, x_dashboard: str | None = Header(None)) -> dict[str, Any]:
+        nonlocal config
+        _from_dashboard(x_dashboard)
+        new = _allowed(telegram_changes, config, asked)
+        _save({TELEGRAM[name][1]: value for name, value in new.items()})
+        config = replace(config, **{TELEGRAM[name][0]: value for name, value in new.items()})
+        telegram.set(config.telegram_enabled, config.telegram_token, config.telegram_chat_id)
+        return {}
+
+    @app.post("/api/telegram/test")
+    async def test_telegram(test: Test, x_dashboard: str | None = Header(None)) -> dict[str, Any]:
+        _from_dashboard(x_dashboard)
+        if not (config.telegram_token and config.telegram_chat_id):
+            raise HTTPException(422, "Enter the bot token and the chat ID first")
+        try:
+            await telegram.send(test.event, int(time.time()), test=True)
         except SendError as exc:
             raise HTTPException(502, str(exc)) from None
         return {}

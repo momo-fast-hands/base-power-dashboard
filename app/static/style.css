@@ -316,6 +316,7 @@ a.flow:active { background: #26603a; }
 
 .form { display: flex; flex-direction: column; gap: 0.3rem; }
 .form .setting { margin-top: 0.4rem; }
+.form + .form { margin-top: 1.8rem; }
 .form h2 + .setting { margin-top: 0; }
 .field { display: grid; grid-template-columns: 8rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
 .field label { color: var(--muted); }

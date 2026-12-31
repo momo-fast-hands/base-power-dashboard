@@ -31,9 +31,12 @@
     sent to another device or company.
 - **Emporia and Wallbox chargers** are read by signing in to your account with them, over the
   internet. Nothing else is sent. The other models are read on your own network.
-- **IFTTT** is the only other place anything is sent to, besides Base and its sign-in
-  service, and only if you turn it on. It gets the event name, the charge and the backup time. Anyone with
+- **IFTTT** and Telegram are the only other places anything is sent to, besides Base and its sign-in
+  service, and only if you turn them on. IFTTT gets the event name, the charge and the backup time. Anyone with
   your Webhooks key can set off your Applets, and so can anyone on your network with the
   test buttons. Think of that before an Applet unlocks or opens anything.
+- **Telegram** gets the message texts, with the charge and backup time, if you turn it on. The bot token
+  is in `config/config.toml` and is never sent back to the page. Anyone on your network can change
+  who the messages go to, and send a test.
 - Errors shown on the page never include addresses or tokens.
 - When asking for help, share `/api/health` and the log, not `config/` or `data/`.
