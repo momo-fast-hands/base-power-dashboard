@@ -126,7 +126,7 @@ def make_app(config: Config, start_over: Callable[[], None] = lambda: None) -> F
     guard = Guard(db, ev, charger, config.ev_pause_on_battery) if ev and can_control(config) else None
     notifier = Notifier(db, lambda: reports.live(), config.ifttt_enabled, config.ifttt_key)
     telegram = Telegram(db, lambda: reports.live(), config.telegram_enabled, config.telegram_token,
-                        config.telegram_chat_id)
+                        config.telegram_chat_id, sources=lambda: collector.sources)
     collector = Collector(provider, db, config, charger, ev, guard, (notifier, telegram))
     car_lock = asyncio.Lock()
     rates_fixed = bool({"POLL_INTERVAL_SECONDS", "BACKGROUND_POLL_SECONDS"} & set(config.from_environment))

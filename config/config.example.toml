@@ -71,8 +71,8 @@ key = ""
 
 [telegram]
 # Messages your phone through a Telegram bot when the house goes on battery, when the charge
-# falls to 30% and 15% in an outage, and when the grid is back. Also on the System page,
-# under Settings.
+# falls to 30% and 15% in an outage, when the grid is back, and when it can no longer see
+# the battery. Also on the System page, under Settings.
 enabled = false
 # From BotFather. Anyone holding it can write as your bot.
 token = ""

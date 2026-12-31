@@ -47,6 +47,7 @@ class Notifier:
     middle of an outage neither repeats a message nor loses one."""
 
     NAME, STORE = "IFTTT", "ifttt"
+    HEARS_FAILURES = False  # whether a failed reading is worth a look too
 
     def __init__(self, db: Database, live: Any, enabled: bool, key: str, transport: Any = None):
         self.db = db
@@ -73,7 +74,7 @@ class Notifier:
         self.wake.set()
 
     def _save(self, **changes: Any) -> None:
-        if any(self.state[k] != v for k, v in changes.items()):
+        if any(self.state.get(k) != v for k, v in changes.items()):
             self.state.update(changes)
             self.db.put(self.STORE, self.state)
 
@@ -118,12 +119,12 @@ class Notifier:
 
     async def send(self, event: str, now: int, test: bool = False) -> None:
         """Send one message. The outcome is kept for the page to show."""
-        error = await self._post(event, test)
+        error = await self._post(event, now, test)
         self._save(last={"ts": now, "event": event, "test": test, "error": error and str(error)})
         if error:
             raise error
 
-    async def _post(self, event: str, test: bool) -> SendError | None:
+    async def _post(self, event: str, now: int, test: bool) -> SendError | None:
         try:
             response = await self._client.post(
                 f"https://maker.ifttt.com/trigger/{EVENTS[event]}/with/key/{self.key}",
