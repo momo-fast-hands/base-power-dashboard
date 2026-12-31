@@ -69,6 +69,16 @@ enabled = false
 # Anyone holding it can set off your Applets.
 key = ""
 
+[telegram]
+# Messages your phone through a Telegram bot when the house goes on battery, when the charge
+# falls to 30% and 15% in an outage, and when the grid is back. Also on the System page,
+# under Settings.
+enabled = false
+# From BotFather. Anyone holding it can write as your bot.
+token = ""
+# Who gets the messages. See docs/CONFIGURATION.md for how to find it.
+chat_id = ""
+
 [server]
 # With Docker, change the port with PORT in .env instead.
 host = "0.0.0.0"

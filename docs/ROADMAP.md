@@ -3,7 +3,6 @@
 Not started, roughly most useful first:
 
 - Generator power, once it has been seen in real data
-- Notifications without IFTTT
 - More IFTTT events, such as a low charge in an outage
 - Current control for Grizzl-E, Emporia and Wallbox, once someone can test it
 - Reading a car charger through SteVe, an OCPP server people already run. One more entry in the list

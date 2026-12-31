@@ -46,6 +46,8 @@ class Notifier:
     """Compares what IFTTT was last told with how things are, so a restart in the
     middle of an outage neither repeats a message nor loses one."""
 
+    NAME, STORE = "IFTTT", "ifttt"
+
     def __init__(self, db: Database, live: Any, enabled: bool, key: str, transport: Any = None):
         self.db = db
         self.live = live  # a function giving the newest reading
@@ -55,7 +57,7 @@ class Notifier:
         self._client = httpx.AsyncClient(timeout=15, transport=transport)
         self._retry_at = 0.0
         self._failures = 0
-        self.state = {"told": None, "up_since": None, "last": None, **db.get("ifttt", {})}
+        self.state = {"told": None, "up_since": None, "last": None, **db.get(self.STORE, {})}
 
     async def close(self) -> None:
         await self._client.aclose()
@@ -73,7 +75,7 @@ class Notifier:
     def _save(self, **changes: Any) -> None:
         if any(self.state[k] != v for k, v in changes.items()):
             self.state.update(changes)
-            self.db.put("ifttt", self.state)
+            self.db.put(self.STORE, self.state)
 
     def due(self, now: int) -> str | None:
         """What IFTTT should hear now, if anything."""
@@ -106,9 +108,12 @@ class Notifier:
             self._failures += 1
             wait = RETRY_MOST if isinstance(exc, BadKey) else RETRY_FIRST * 2 ** min(self._failures - 1, 8)
             self._retry_at = now + min(RETRY_MOST, wait)
-            logging.warning("IFTTT was not told %s: %s", EVENTS[event], exc)
+            logging.warning("%s was not told %s: %s", self.NAME, event, exc)
             return
         self._retry_at, self._failures = 0.0, 0
+        self._told(event)
+
+    def _told(self, event: str) -> None:
         self._save(told=event)
 
     async def send(self, event: str, now: int, test: bool = False) -> None:

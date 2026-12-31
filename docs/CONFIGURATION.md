@@ -44,6 +44,9 @@ that is blank or missing is ignored. The container's log lists the ones in use.
 | `CHARGER_MILES_PER_KWH` | `miles_per_kwh` | `2.5, 3.5` |
 | `IFTTT_ENABLED` | `enabled` under `[ifttt]` | `true` |
 | `IFTTT_KEY` | `key` under `[ifttt]` | |
+| `TELEGRAM_ENABLED` | `enabled` under `[telegram]` | `true` |
+| `TELEGRAM_TOKEN` | `token` under `[telegram]` | |
+| `TELEGRAM_CHAT_ID` | `chat_id` under `[telegram]` | `123456789` |
 
 The names before version 0.8.0 still work: `OPENEVSE_ENABLED`, `OPENEVSE_ADDRESS`,
 `OPENEVSE_USERNAME`, `OPENEVSE_PASSWORD`, `OPENEVSE_ALLOW_CONTROL` and `OPENEVSE_MILES_PER_KWH`.
@@ -248,11 +251,29 @@ cannot tell. The Applet's activity on IFTTT shows whether it ran.
 In `config.toml`, set `enabled` and `key` under `[ifttt]`, or use `IFTTT_ENABLED` and
 `IFTTT_KEY` in the compose file. There, give only the key, not the whole address.
 
+## Telegram
+
+Messages on your phone, without IFTTT: when the house goes on battery, when the charge falls to
+30% and again at 15% in an outage, and when the grid has been back for 2 minutes.
+
+1. In Telegram, open [BotFather](https://t.me/BotFather), send `/newbot`, and copy the token it gives you.
+2. Open your new bot and send it any message. A bot cannot write to you first.
+3. Find your chat ID: open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a private browser
+   window, with your token in place of `<TOKEN>`. It is the number after `"chat":{"id":`.
+4. Open **System**, then **Settings**. Under **Telegram**, enter both, press **Save**, turn it on,
+   and press **Send a test**.
+
+The [same limits](#good-to-know) as for IFTTT apply: it can take a polling interval, and the
+internet has to stay up in the outage. **Keep the token private.** If it gets out, send `/revoke`
+to BotFather and enter the new one. Use a bot of its own for this.
+
+In `config.toml` the settings are `enabled`, `token` and `chat_id` under `[telegram]`.
+
 ## A public demo
 
 `PUBLIC_DEMO=true` in the environment makes a copy that is safe for strangers to open:
 
-- Made-up data only, whatever else is set. It never contacts Base, a charger or IFTTT.
+- Made-up data only, whatever else is set. It never contacts Base, a charger, IFTTT or Telegram.
 - Everything can be clicked, but no setting is saved. People can pause the pretend car, and that is
   undone after 5 minutes.
 - It starts over every 12 hours, and links to the project at the top right.

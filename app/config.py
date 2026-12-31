@@ -61,6 +61,9 @@ ENVIRONMENT: dict[str, tuple[str, str, Callable[[str], Any]]] = {
     "CHARGER_MILES_PER_KWH": ("charger", "miles_per_kwh", _numbers),
     "IFTTT_ENABLED": ("ifttt", "enabled", _yes_or_no),
     "IFTTT_KEY": ("ifttt", "key", str),
+    "TELEGRAM_ENABLED": ("telegram", "enabled", _yes_or_no),
+    "TELEGRAM_TOKEN": ("telegram", "token", str),
+    "TELEGRAM_CHAT_ID": ("telegram", "chat_id", str),
 }
 
 
@@ -86,6 +89,7 @@ PUBLIC_DEMO: dict[str, Any] = {
     "ev_enabled": True, "ev_model": "openevse", "ev_address": "192.168.1.50", "ev_username": "", "ev_password": "",
     "ev_serial": "", "ev_control": True, "ev_pause_on_battery": True, "ev_miles_per_kwh": (2.5, 3.5),
     "ifttt_enabled": False, "ifttt_key": "",
+    "telegram_enabled": False, "telegram_token": "", "telegram_chat_id": "",
 }
 
 
@@ -145,6 +149,9 @@ class Config:
     ev_miles_per_kwh: tuple[float, ...] = ()
     ifttt_enabled: bool = False
     ifttt_key: str = ""
+    telegram_enabled: bool = False
+    telegram_token: str = ""
+    telegram_chat_id: str = ""
     # Names set outside the file, which a change to the file would not beat.
     from_environment: tuple[str, ...] = ()
     path: Path = Path("config/config.toml")
@@ -182,6 +189,7 @@ class Config:
         if str(ev.get("model", cls.ev_model)) not in MODELS:
             raise ConfigError(f"Unknown charger model \"{ev['model']}\". Use one of: {', '.join(MODELS)}.")
         ifttt = values.get("ifttt", {})
+        telegram = values.get("telegram", {})
         miles = ev.get("miles_per_kwh", [])
         config = cls(
             host=str(server.get("host", cls.host)),
@@ -225,6 +233,9 @@ class Config:
             ),
             ifttt_enabled=bool(ifttt.get("enabled", cls.ifttt_enabled)),
             ifttt_key=str(ifttt.get("key", "")),
+            telegram_enabled=bool(telegram.get("enabled", cls.telegram_enabled)),
+            telegram_token=str(telegram.get("token", "")),
+            telegram_chat_id=str(telegram.get("chat_id", "")),
             path=config_path.resolve(),
         )
         if server.get("public_demo", False) is True:

@@ -880,6 +880,22 @@ function settingsTab(ctx) {
     h("div.testers", null, testers), h("p.note", null, "A test runs whatever your Applets do."),
     lastSent, newsNote);
 
+  // Telegram
+  const phoneForm = settingsForm(ctx, "settings/telegram", () => phoneValues(), load);
+  const token = field("Bot token", { hint: "From BotFather", secret: true, remove: () => phoneForm.send({ token: "" }) });
+  const chat = field("Chat ID", { hint: "Such as 123456789" });
+  const phoneValues = (more) => ({ ...(token.input.value && !isLocked("telegram", "token") ? { token: token.input.value } : {}),
+    ...(isLocked("telegram", "chat_id") ? {} : { chat_id: chat.input.value }), ...more });
+  const phoneOn = toggleRow("Message me on Telegram", (on) => phoneForm.send(phoneValues({ enabled: on })), true);
+  const phoneTest = h("button.button", { type: "button" }, "Send a test");
+  phoneTest.addEventListener("click", () => phoneForm.send({ event: "battery" }, "telegram/test", "Sent. Look at your phone"));
+  const phoneLast = h("div");
+  fill(phoneForm.el, h("h2", null, "Telegram"), phoneOn.el,
+    h("p.note", null, "When the house goes on battery, when the charge falls to 30% and 15% in an outage, and when the grid is back."),
+    token.el, chat.el, h("div.saving", null, phoneForm.save, phoneForm.message),
+    h("p.note", null, "Make a bot with ", link("https://t.me/BotFather", "BotFather"), " and send it any message, as a bot cannot write first. The Configuration guide says how to find your chat ID."),
+    h("div.testers", null, phoneTest), phoneLast);
+
   const slow = h("button.switch.plain", { type: "button", role: "switch", "aria-labelledby": "slow-label" }, h("i"));
   slow.addEventListener("click", async () => { await ctx.slow.set(!ctx.slow.get()); drawPace(); });
   const active = stepper("Active", 30), background = stepper("Background", 30);
@@ -930,7 +946,7 @@ function settingsTab(ctx) {
     if (!d) return;
     drawPace();
     if (!saved) return;
-    const e = saved.ev, n = saved.ifttt;
+    const e = saved.ev, n = saved.ifttt, t = saved.telegram;
     model.offer(e.models.map((m) => [m.id, m.tested ? m.name : `${m.name} (untested)`]));
     model.input.disabled = isLocked("ev", "model");
     if (!carForm.dirty) {
@@ -949,12 +965,20 @@ function settingsTab(ctx) {
     testers.forEach((b) => { b.disabled = !n.has_key; });
     const last = n.last, what = last && `${last.event === "battery" ? "On battery" : "Back on grid"}${last.test ? ", test" : ""}`;
     fill(lastSent, facts([["Last message", last ? `${what}, ${dayTime(last.ts)}` : "None yet"], last?.error && ["It failed", last.error, { bad: true }]]));
+    if (!phoneForm.dirty) {
+      token.set("", isLocked("telegram", "token"), t.has_token);
+      chat.set(t.chat_id, isLocked("telegram", "chat_id"));
+    }
+    phoneOn.set(t.enabled, isLocked("telegram", "enabled"));
+    phoneTest.disabled = !t.has_token || !t.chat_id;
+    const told = t.last && `${{ battery: "On battery", low: "Low battery", grid: "Back on grid" }[t.last.event]}${t.last.test ? ", test" : ""}`;
+    fill(phoneLast, facts([["Last message", t.last ? `${told}, ${dayTime(t.last.ts)}` : "None yet"], t.last?.error && ["It failed", t.last.error, { bad: true }]]));
     newsNote.textContent = `Needs your internet during the outage. "On battery" can take up to one polling interval, ${d.polling.background} seconds in the background. "Back on grid" also waits until it has held for 2 minutes.`;
   }
   load();
   if (ctx.summary) drawPace();
   return {
-    el: h("div.page.system", null, h("section.panel.side", null, carForm.el), h("section.panel.side", null, newsForm.el), h("div.stack.feeds", null, pace, looks)),
+    el: h("div.page.system", null, h("section.panel.side", null, carForm.el), h("section.panel.side", null, newsForm.el, phoneForm.el), h("div.stack.feeds", null, pace, looks)),
     update: draw, refresh: load,
   };
 }

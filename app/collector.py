@@ -28,14 +28,14 @@ class Collector:
 
     def __init__(self, provider: Any, db: Database, config: Config, charger: Any = None,
                  ev: EVLog | None = None, guard: Guard | None = None,
-                 notifier: Notifier | None = None):
+                 notifiers: tuple[Notifier, ...] = ()):
         self.provider = provider
         self.db = db
         self.config = config
         self.charger = charger
         self.ev = ev
         self.guard = guard
-        self.notifier = notifier
+        self.notifiers = notifiers
         self.tracker = IncidentTracker(db, config.voltage_low, config.voltage_high)
         self.pace = Pace(config.poll_interval_seconds, config.background_poll_seconds)
         every = {
@@ -59,8 +59,8 @@ class Collector:
         self._tasks = [
             asyncio.create_task(self._run(name), name=name) for name in self.sources if name != "charger"
         ]
-        if self.notifier:
-            self._tasks.append(asyncio.create_task(self._announce(), name="ifttt"))
+        for notifier in self.notifiers:
+            self._tasks.append(asyncio.create_task(self._announce(notifier), name=notifier.STORE))
         self._start_car()
 
     def _start_car(self) -> None:
@@ -91,15 +91,15 @@ class Collector:
         await _cancel(self._car_tasks)
         await _cancel(self._tasks)
 
-    async def _announce(self) -> None:
-        """On its own, so that a slow answer from IFTTT holds up nothing else."""
+    async def _announce(self, notifier: Notifier) -> None:
+        """Each on its own, so that a slow answer from one holds up nothing else."""
         while True:
-            await self.notifier.wake.wait()
-            self.notifier.wake.clear()
+            await notifier.wake.wait()
+            notifier.wake.clear()
             try:
-                await self.notifier.step()
+                await notifier.step()
             except Exception as exc:
-                logging.error("Unexpected error telling IFTTT: %s", type(exc).__name__)
+                logging.error("Unexpected error telling %s: %s", notifier.NAME, type(exc).__name__)
 
     async def _watch(self) -> None:
         """Let the guard look at every new reading of the house or the car."""
@@ -147,8 +147,9 @@ class Collector:
                 await getattr(self, f"_{name}")()
                 if self.guard and name in ("live", "charger"):
                     self.guard.wake.set()
-                if self.notifier and name == "live":
-                    self.notifier.wake.set()
+                if name == "live":
+                    for notifier in self.notifiers:
+                        notifier.wake.set()
                 source["ok_at"], source["error"], source["failures"] = int(time.time()), None, 0
                 source["signed_out"] = False
                 return self.every(name)

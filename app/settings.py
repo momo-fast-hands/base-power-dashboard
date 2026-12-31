@@ -29,6 +29,11 @@ IFTTT = {
     "enabled": ("ifttt_enabled", ("ifttt", "enabled")),
     "key": ("ifttt_key", ("ifttt", "key")),
 }
+TELEGRAM = {
+    "enabled": ("telegram_enabled", ("telegram", "enabled")),
+    "token": ("telegram_token", ("telegram", "token")),
+    "chat_id": ("telegram_chat_id", ("telegram", "chat_id")),
+}
 
 
 class CarSettings(BaseModel):
@@ -47,6 +52,12 @@ class CarSettings(BaseModel):
 class IftttSettings(BaseModel):
     enabled: bool | None = None
     key: str | None = None
+
+
+class TelegramSettings(BaseModel):
+    enabled: bool | None = None
+    token: str | None = None
+    chat_id: str | None = None
 
 
 class SettingsError(ValueError):
@@ -83,6 +94,12 @@ def public(config: Config) -> dict[str, Any]:
             "enabled": config.ifttt_enabled,
             "has_key": bool(config.ifttt_key),
             "locked": locked(config, IFTTT),
+        },
+        "telegram": {
+            "enabled": config.telegram_enabled,
+            "has_token": bool(config.telegram_token),
+            "chat_id": config.telegram_chat_id,
+            "locked": locked(config, TELEGRAM),
         },
     }
 
@@ -164,4 +181,20 @@ def ifttt_changes(config: Config, asked: IftttSettings) -> dict[str, Any]:
         new["enabled"] = False
     if new.get("enabled", config.ifttt_enabled) and not new.get("key", config.ifttt_key):
         raise SettingsError("Enter your Webhooks key first")
+    return new
+
+
+def telegram_changes(config: Config, asked: TelegramSettings) -> dict[str, Any]:
+    new = _changes(config, TELEGRAM, asked.model_dump(exclude_none=True))
+    for name in {"token", "chat_id"} & set(new):
+        new[name] = new[name].strip()
+    if new.get("token") and not re.fullmatch(r"\d{5,20}:[A-Za-z0-9_-]{30,100}", new["token"]):
+        raise SettingsError("That does not look like a bot token. Copy it from BotFather")
+    if new.get("chat_id") and not re.fullmatch(r"-?\d{1,20}", new["chat_id"]):
+        raise SettingsError("The chat ID is a number, such as 123456789")
+    if new.get("token") == "" and "enabled" not in locked(config, TELEGRAM):
+        new["enabled"] = False
+    if new.get("enabled", config.telegram_enabled) and not (
+            new.get("token", config.telegram_token) and new.get("chat_id", config.telegram_chat_id)):
+        raise SettingsError("Enter the bot token and the chat ID first")
     return new
